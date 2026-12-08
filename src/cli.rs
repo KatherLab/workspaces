@@ -81,18 +81,18 @@ pub enum Command {
     /// and the files of the previous owner in it are given to the new one.
     /// This fails, changing nothing, while the workspace is in use: no process
     /// may have files open in it or be running inside it.
-    #[clap(alias = "transfer")]
+    #[command(alias = "transfer", override_usage = "workspaces chown [OPTIONS] -u <FROM> <WORKSPACESNAME> <TO>")]
     Chown {
         /// Name of the workspace
-        #[arg(value_parser = parse_pathsafe)]
+        #[arg(value_name = "WORKSPACESNAME", value_parser = parse_pathsafe)]
         name: String,
 
         /// User to hand the workspace over to
-        #[arg(value_parser = parse_pathsafe)]
+        #[arg(value_name = "TO", value_parser = parse_pathsafe)]
         new_user: String,
 
         /// User the workspace belongs to at the moment
-        #[arg(short, long, default_value_t = get_current_username().unwrap().to_string_lossy().to_string(), value_parser = parse_pathsafe)]
+        #[arg(short, value_name = "FROM", value_parser = parse_pathsafe)]
         user: String,
 
         /// Filesystem of the workspace
@@ -323,5 +323,35 @@ fn parse_pathsafe(ident: &str) -> Result<String, NotPathsafeError> {
         Err(NotPathsafeError {
             str: ident.to_string(),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chown_missing_arguments_shows_owner_first() {
+        let error = Args::try_parse_from(["workspaces", "chown"]).err().unwrap();
+        assert!(error.to_string().contains(
+            "workspaces chown [OPTIONS] -u <FROM> <WORKSPACESNAME> <TO>"
+        ));
+    }
+
+    #[test]
+    fn chown_parses_source_workspace_and_destination() {
+        for command in ["chown", "transfer"] {
+            let args = Args::try_parse_from([
+                "workspaces", command, "-u", "alice", "testws", "bob",
+            ]).unwrap();
+            match args.command {
+                Command::Chown { user, name, new_user, .. } => {
+                    assert_eq!(user, "alice");
+                    assert_eq!(name, "testws");
+                    assert_eq!(new_user, "bob");
+                }
+                _ => panic!("expected chown"),
+            }
+        }
     }
 }

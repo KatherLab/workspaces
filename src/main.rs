@@ -182,6 +182,9 @@ fn main() {
 }
 
 fn run() -> Result<(), Box<dyn Error>> {
+    // Help and argument errors must work without a configured installation.
+    let args = cli::Args::parse();
+
     // Read config
     let config_file = fs::File::open(config::CONFIG_PATH).unwrap_or_else(|e| {
         fatal_config_error(&format!("could not open configuration file: {e}"));
@@ -216,8 +219,6 @@ fn run() -> Result<(), Box<dyn Error>> {
                 .join("\n"),
         );
     }
-
-    let args = cli::Args::parse();
 
     // Warn for the invoking user on every CLI run, but stay quiet in
     // machine-readable modes (csv/json) so the output stays parseable.
