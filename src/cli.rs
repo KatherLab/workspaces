@@ -92,7 +92,7 @@ pub enum Command {
         new_user: String,
 
         /// User the workspace belongs to at the moment
-        #[arg(short, long, value_name = "FROM", default_value_t = get_current_username().unwrap().to_string_lossy().to_string(), value_parser = parse_pathsafe)]
+        #[arg(short, value_name = "FROM", value_parser = parse_pathsafe)]
         user: String,
 
         /// Filesystem of the workspace
